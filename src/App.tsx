@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowDownUp, Check, ChevronDown, ClefTreble, Copy, History, KeyRound, Languages, LoaderCircle, Moon, Settings2, ShieldCheck, Sparkles, Sun, Trash2, Venus, X } from 'lucide-react'
 import { DEFAULT_MODEL, languages, MAX_LENGTH, resolveModel, translate, type Language } from './gemini'
 import { readStorage, writeStorage } from './storage'
+import { applyTheme, type Theme } from './theme'
 
 type Entry = { id: string; text: string; result: string; from: Language; to: Language }
 type Config = { key: string; model: string; remember: boolean }
@@ -49,7 +50,7 @@ function SettingsDialog({ config, onSave, onClose }: { config: Config; onSave: (
 }
 
 export default function App() {
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
+  const [theme, setTheme] = useState<Theme>(() => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
   const [config, setConfig] = useState<Config>(() => ({ key: readStorage(KEY, true) || readStorage(KEY), remember: !!readStorage(KEY, true), model: resolveModel(readStorage('fem-model', true)) }))
   const [settings, setSettings] = useState(false)
   const [from, setFrom] = useState<Language>('en')
@@ -66,10 +67,18 @@ export default function App() {
 
   useEffect(() => { writeStorage('fem-history', JSON.stringify(history)) }, [history])
   useEffect(() => { writeStorage('fem-model', config.model, true) }, [config.model])
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#17151f' : '#f6f7fb')
+  useLayoutEffect(() => {
+    applyTheme(theme)
     writeStorage('fem-theme', theme, true)
+    const syncTheme = () => {
+      if (document.visibilityState === 'visible') applyTheme(theme)
+    }
+    window.addEventListener('pageshow', syncTheme)
+    document.addEventListener('visibilitychange', syncTheme)
+    return () => {
+      window.removeEventListener('pageshow', syncTheme)
+      document.removeEventListener('visibilitychange', syncTheme)
+    }
   }, [theme])
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 3500); return () => clearTimeout(timer) }, [toast])
   useEffect(() => () => controller.current?.abort(), [])

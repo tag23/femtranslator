@@ -5,8 +5,14 @@
 }
 html, body, #root {
   min-height: 100%;
+  min-height: 100dvh;
   background: var(--app-background);
 }
+.app-shell {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.toast { bottom: calc(25px + env(safe-area-inset-bottom, 0px)); }
 .header-right { gap: 12px; }
 .theme-button {
   display: grid;
