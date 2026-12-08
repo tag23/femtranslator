@@ -16,7 +16,7 @@ export default defineConfig({
         id: './',
         name: 'fem',
         short_name: 'fem',
-        description: 'Перекладач українською, англійською та нідерландською з жіночим голосом.',
+        description: 'Перекладач українською, англійською, нідерландською та польською з жіночим голосом.',
         lang: 'uk',
         start_url: './',
         scope: './',

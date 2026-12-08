@@ -178,7 +178,7 @@ export default function App() {
 
       <section className="voice-note"><div className="voice-mark"><Venus size={25} aria-hidden="true" /></div><div><h2>Тебе правильно зрозуміють.</h2><p>«Я зробила», «я готова», «я впевнена» — у перекладах від твого імені обираємо жіночий рід. Якщо контекст не вказує рід, також надаємо перевагу жіночому.</p></div></section>
     </main>
-    <footer className="site-footer"><span>fem.</span><span>Українська <span>·</span> English <span>·</span> Nederlands</span></footer>
+    <footer className="site-footer"><span>fem.</span><span>Українська <span>·</span> English <span>·</span> Nederlands <span>·</span> Polski</span></footer>
     {settings && <SettingsDialog config={config} onSave={saveConfig} onClose={() => setSettings(false)} />}
     {toast && <div className="toast" role="status"><Check size={18} />{toast}</div>}
   </div>

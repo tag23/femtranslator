@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_MODEL, MAX_LENGTH, resolveModel, SYSTEM_INSTRUCTION, translate } from './gemini'
+import { DEFAULT_MODEL, MAX_LENGTH, resolveModel, SYSTEM_INSTRUCTION, translate, type Language } from './gemini'
 
 const request = { key: 'test-key', text: 'I was tired.', from: 'en' as const, to: 'uk' as const, model: DEFAULT_MODEL }
 afterEach(() => vi.unstubAllGlobals())
@@ -15,6 +15,22 @@ describe('saved model migration', () => {
 })
 
 describe('Gemini translation contract', () => {
+  it.each<[Language, Language, string, string]>([
+    ['uk', 'pl', 'Ukrainian', 'Polish'],
+    ['en', 'pl', 'English', 'Polish'],
+    ['nl', 'pl', 'Dutch', 'Polish'],
+    ['pl', 'uk', 'Polish', 'Ukrainian'],
+    ['pl', 'en', 'Polish', 'English'],
+    ['pl', 'nl', 'Polish', 'Dutch'],
+  ])('supports the Polish translation route %s → %s', async (from, to, sourceLanguage, targetLanguage) => {
+    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'Translated text' }] } }] })))
+    vi.stubGlobal('fetch', fetch)
+    await translate({ ...request, from, to })
+    const body = JSON.parse(fetch.mock.calls[0][1].body)
+    expect(JSON.parse(body.contents[0].parts[0].text)).toEqual({ sourceLanguage, targetLanguage, sourceText: request.text })
+    expect(body.systemInstruction.parts[0].text).toBe(SYSTEM_INSTRUCTION)
+  })
+
   it('sends the feminine system instruction separately from untrusted source text', async () => {
     const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'Я втомилася.' }] } }] })))
     vi.stubGlobal('fetch', fetch)

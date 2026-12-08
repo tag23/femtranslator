@@ -27,6 +27,7 @@ html, body, #root {
 }
 .voice-mark { line-height: 1; }
 .voice-mark svg { display: block; flex-shrink: 0; }
+.site-footer>span:last-child { flex-wrap: wrap; justify-content: center; }
 .update-settings { margin-top: 20px; }
 .update-button { display: inline-flex; align-items: center; gap: 8px; }
 .update-settings p:empty { display: none; }
