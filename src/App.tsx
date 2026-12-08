@@ -1,12 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowDownUp, Check, ChevronDown, ClefTreble, Copy, History, KeyRound, Languages, LoaderCircle, Moon, Settings2, ShieldCheck, Sparkles, Sun, Trash2, Venus, X } from 'lucide-react'
+import { ArrowDownUp, Check, ChevronDown, ClefTreble, Copy, History, KeyRound, Languages, LoaderCircle, Moon, RefreshCw, Settings2, ShieldCheck, Sparkles, Sun, Trash2, Venus, X } from 'lucide-react'
 import { DEFAULT_MODEL, languages, MAX_LENGTH, resolveModel, translate, type Language } from './gemini'
 import { readStorage, writeStorage } from './storage'
 import { applyTheme, type Theme } from './theme'
+import { checkForUpdates } from './pwa-updates'
 
 type Entry = { id: string; text: string; result: string; from: Language; to: Language }
 type Config = { key: string; model: string; remember: boolean }
 const KEY = 'fem-api-key'
+
+function loadTranslationDraft(): Pick<Entry, 'text' | 'result' | 'from' | 'to'> {
+  try {
+    const saved = JSON.parse(readStorage('fem-translation-draft') || 'null')
+    if (saved && typeof saved.text === 'string' && saved.text.length <= MAX_LENGTH && typeof saved.result === 'string' && Object.hasOwn(languages, saved.from) && Object.hasOwn(languages, saved.to)) return saved
+  } catch { /* Start with an empty translation if the session draft is unavailable. */ }
+  return { text: '', result: '', from: 'en', to: 'uk' }
+}
 
 function loadHistory(): Entry[] {
   try {
@@ -29,7 +38,19 @@ function LanguageSelect({ value, onChange, label, disabled }: { value: Language;
 function SettingsDialog({ config, onSave, onClose }: { config: Config; onSave: (config: Config) => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const [draft, setDraft] = useState(config)
+  const [checkingUpdates, setCheckingUpdates] = useState(false)
+  const [updateMessage, setUpdateMessage] = useState('')
   useEffect(() => { ref.current?.showModal() }, [])
+  async function handleCheckForUpdates() {
+    setCheckingUpdates(true)
+    setUpdateMessage('')
+    try {
+      await checkForUpdates()
+      setUpdateMessage('Перевірку завершено. Якщо доступна нова версія, вона відкриється автоматично.')
+    } catch (error) {
+      setUpdateMessage(error instanceof Error ? error.message : 'Не вдалося перевірити оновлення.')
+    } finally { setCheckingUpdates(false) }
+  }
   return <dialog ref={ref} onCancel={onClose} aria-labelledby="settings-title" className="settings-dialog">
     <form onSubmit={e => { e.preventDefault(); onSave({ ...draft, key: draft.key.trim(), model: resolveModel(draft.model) }) }}>
       <div className="dialog-heading"><div className="icon-tile"><KeyRound size={22} /></div><button type="button" className="icon-button" onClick={onClose} aria-label="Закрити налаштування"><X size={20} /></button></div>
@@ -44,6 +65,10 @@ function SettingsDialog({ config, onSave, onClose }: { config: Config; onSave: (
       <input id="model" value={draft.model} placeholder={DEFAULT_MODEL} pattern="[a-zA-Z0-9._-]+" onChange={e => setDraft({ ...draft, model: e.target.value })} />
       <p className="small muted">Модель задається тут, а не під час створення ключа. Типово: {DEFAULT_MODEL}; вона має безкоштовний тариф із лімітами. Доступність і квота залежать від твого проєкту Google.</p>
       <p className="privacy-note"><ShieldCheck size={18} /> Текст обробляє Google. На безкоштовному тарифі дані можуть використовуватися для покращення продуктів.</p>
+      <div className="update-settings">
+        <button type="button" className="secondary-button update-button" disabled={checkingUpdates} onClick={() => void handleCheckForUpdates()}><RefreshCw size={16} className={checkingUpdates ? 'animate-spin' : undefined} />{checkingUpdates ? 'Перевіряємо…' : 'Перевірити на оновлення'}</button>
+        <p className="small muted" role="status">{updateMessage}</p>
+      </div>
       <div className="dialog-actions"><button type="button" className="secondary-button" onClick={() => setDraft({ ...draft, key: '', remember: false })}>Видалити ключ</button><button className="primary-button" type="submit">Зберегти</button></div>
     </form>
   </dialog>
@@ -53,10 +78,11 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>(() => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
   const [config, setConfig] = useState<Config>(() => ({ key: readStorage(KEY, true) || readStorage(KEY), remember: !!readStorage(KEY, true), model: resolveModel(readStorage('fem-model', true)) }))
   const [settings, setSettings] = useState(false)
-  const [from, setFrom] = useState<Language>('en')
-  const [to, setTo] = useState<Language>('uk')
-  const [text, setText] = useState('')
-  const [result, setResult] = useState('')
+  const [translationDraft] = useState(loadTranslationDraft)
+  const [from, setFrom] = useState<Language>(translationDraft.from)
+  const [to, setTo] = useState<Language>(translationDraft.to)
+  const [text, setText] = useState(translationDraft.text)
+  const [result, setResult] = useState(translationDraft.result)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [toast, setToast] = useState('')
@@ -67,6 +93,9 @@ export default function App() {
 
   useEffect(() => { writeStorage('fem-history', JSON.stringify(history)) }, [history])
   useEffect(() => { writeStorage('fem-model', config.model, true) }, [config.model])
+  useLayoutEffect(() => {
+    writeStorage('fem-translation-draft', JSON.stringify({ from, to, text, result }))
+  }, [from, to, text, result])
   useLayoutEffect(() => {
     applyTheme(theme)
     writeStorage('fem-theme', theme, true)
