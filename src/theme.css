@@ -1,4 +1,12 @@
-:root { color-scheme: light; }
+:root {
+  color-scheme: light;
+  --app-background: #f6f7fb;
+  background: var(--app-background);
+}
+html, body, #root {
+  min-height: 100%;
+  background: var(--app-background);
+}
 .header-right { gap: 12px; }
 .theme-button {
   display: grid;
@@ -16,7 +24,8 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  background: #17151f;
+  --app-background: #17151f;
+  background: var(--app-background);
   color: #ede8f7;
   --dark-panel: #211e2c;
   --dark-border: #393246;

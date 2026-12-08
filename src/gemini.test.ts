@@ -28,6 +28,10 @@ describe('Gemini translation contract', () => {
     expect(JSON.parse(body.contents[0].parts[0].text)).toEqual({ sourceLanguage: 'English', targetLanguage: 'Ukrainian', sourceText: request.text })
   })
 
+  it('instructs Gemini to transliterate Hilda as Хільда in Ukrainian', () => {
+    expect(SYSTEM_INSTRUCTION).toContain('When translating into Ukrainian, render the name "Hilda" as "Хільда", never "Гільда".')
+  })
+
   it.each([400, 401, 403, 404, 429, 503])('handles HTTP %i without exposing API details or keys', async status => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('secret upstream error', { status })))
     try { await translate(request); expect.unreachable() } catch (error) {
